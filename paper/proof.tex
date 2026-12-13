@@ -1,0 +1,159 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm,headheight=15pt,headsep=16pt,footskip=30pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,newpxtext,newpxmath,microtype,graphicx,booktabs,xcolor,fancyhdr}
+\usepackage[scaled=.93]{helvet}
+\definecolor{blueink}{HTML}{164F8D}
+\definecolor{ink}{HTML}{1C2837}
+\usepackage[colorlinks=true,urlcolor=blueink,linkcolor=blueink,
+ pdftitle={Boolean sensitivity at degree six},pdfauthor={yankaled}]{hyperref}
+\newcommand{\repo}[2]{\href{https://github.com/yankaled/degree-six-sensitivity#1}{#2}}
+\newcommand{\file}[1]{\repo{/blob/main/#1}{\texttt{#1}}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small Boolean sensitivity at degree six}
+\fancyhead[R]{\sffamily\small\color{blueink}Computer-assisted proof}
+\fancyfoot[L]{\sffamily\small\repo{/tree/v1.0.0}{github.com/yankaled/degree-six-sensitivity \enspace v1.0.0}}
+\fancyfoot[R]{\sffamily\small\thepage\ / 4}
+\renewcommand{\headrulewidth}{.35pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newcommand{\heading}[1]{{\sffamily\bfseries\LARGE #1\par}\vspace{4pt}}
+\newcommand{\topic}[1]{\par\medskip{\sffamily\bfseries\large\color{blueink}#1\par}\nopagebreak}
+\newcommand{\Exp}{\mathbb E}
+\raggedbottom
+\begin{document}
+\color{ink}
+\heading{Boolean sensitivity at degree six}
+{\large\bfseries Theorem.\enspace If a Boolean function has real degree at most six, its sensitivity and block sensitivity are both at most 19.\par}
+
+\topic{How many switches can change a light?}
+Start with a bank of switches connected to one light. Flip each switch in turn, always restoring the original setting before the next flip. Count the switches that change the light. This count is the \emph{sensitivity} at the starting input. The largest count over all inputs is the sensitivity of the function.
+
+The light is a function $f\colon\{0,1\}^n\to\{0,1\}$. Its real degree is the largest number of distinct variables in any term with nonzero coefficient in its unique multilinear polynomial over $\mathbb R$. The theorem applies to any number of switches.
+
+\topic{What would 20 sensitive bits imply?}
+Choose 20 such bits and fix all the rest. Complement coordinates so the starting input is all zeros and complement the output if needed. These changes preserve the degree bound. Identify each input with the set of bits switched on. We now have
+\[
+ f(\varnothing)=0,\qquad f(\{i\})=1\quad (1\le i\le20).
+\]
+Call a three-element set $T$ a \emph{zero triple} if $f(T)=0$. Let $D$ count all zero triples. Each quartet of bits contains four triples. Let $B$ count the quartets with exactly three zero triples.
+
+\begin{center}\includegraphics[width=.97\linewidth]{quartets.png}\end{center}
+{\small Each panel shows the four triples inside a quartet. Blue marks a zero triple. Only the middle panel contributes to the count $B$.\par}
+
+\topic{Two bounds that cannot both hold}
+Section 1 gives $D\ge408$. Section 2 rules out the right panel and gives $B\le30$. Section 3 proves an inequality for every system that excludes the right panel. Together they give the contradiction
+\[
+ \color{blueink}\boldsymbol{402=408-30/5\ \le\ D-B/5\ <\ 402.}
+\]
+For \emph{block sensitivity}, count the maximum number of disjoint groups whose individual flips change the output. If 20 such groups exist, use one new bit to flip each group. Each original variable becomes a constant, a new bit or its complement. Replacing powers $x_i^m$ by $x_i$ for $m\ge1$ cannot raise degree. This gives the same impossible 20-bit function.
+
+\newpage
+\heading{1\quad Count the zero triples}
+Write $c_k$ for the number of inputs with $k$ bits on and output one. We will show $c_3\le732$ by counting the same function in two bases.
+
+\topic{Two descriptions of the layers}
+Let $a(T)$ denote the coefficient of the monomial $\prod_{i\in T}x_i$ in the polynomial for $f$. By inclusion and exclusion,
+$a(T)=\sum_{U\subseteq T}(-1)^{|T|-|U|} f(U)$ is an integer. Put $A_j=\sum_{|T|=j}a(T)$.
+A monomial of size $j$ equals one on exactly $\tbinom{20-j}{k-j}$ inputs of weight $k$, so
+\[
+ c_k=\sum_{j=0}^6\binom{20-j}{k-j}A_j,\qquad
+ \frac{c_k}{\binom{20}{k}}=\sum_{j=0}^6 A_j\frac{\binom{k}{j}}{\binom{20}{j}}.
+\]
+Take out-of-range binomial coefficients as zero. The right side is a polynomial of degree at most six in $k$. Interpolate it at $0,1,5,10,15,19,20$ and evaluate at 2. The first two values are 0 and 1. For a lower bound, set each remaining value to 1 if its interpolation weight is negative and to 0 otherwise. Multiplying by 190 gives $c_2\ge153738/875>175$.
+
+Expand $F=64f-32=\sum_T W(T)\chi_T$ in the orthonormal Walsh basis for uniform inputs, where $\chi_T(x)=(-1)^{|T\cap x|}$. Substituting $x_i=(1-\chi_{\{i\}})/2$ makes each $W(T)$ integral since the degree is at most six. The level sums are
+\[
+ S_i=\sum_{|T|=i}W(T)=(-1)^i\sum_{j=i}^6\binom ji 2^{6-j}A_j-32\,\mathbf{1}_{i=0}.
+\]
+Since $F=\pm32$, Parseval gives $1024=\sum_T W(T)^2\ge S_0^2+\sum_{i=1}^6|S_i|$. This uses $w^2\ge |w|$ for integers. In particular $|A_6|=|S_6|\le1024$.
+
+\topic{The first finite check}
+The function \texttt{profiles()} in \file{verify.py} tries $p=190-c_2$ from 0 to 14, $t=c_3$ from 0 to 1140, $c_{20}$ in $\{0,1\}$ and $c_{19}$ from 0 to 20. The first four sums are $(0,20,-190-p,t+18p)$. Set $A_4=0$ temporarily and solve for $A_5,A_6$ using $c_{20}=\sum_j A_j$ and $c_{19}=\sum_j(20-j)A_j$.
+
+All other solutions add $(h,-2h,h)$ to $(A_4,A_5,A_6)$. By Pascal's identity this adds $h\tbinom{14}{k-4}$ to $c_k$. Intersect the integer intervals for $h$ from $0\le c_k\le\tbinom{20}k$ and $|A_6|\le1024$, then apply the Parseval bound. Eight possibilities remain, all with $p=c_{20}=0$, $c_{19}=20$ and $S_1=S_3=S_5=0$.
+
+\begin{center}\small
+\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+$t$ &725&726&727&728&729&730&731&732\\\midrule
+$S_0$&$-7$&$-6$&$-5$&$-4$&$-3$&$-2$&$-1$&0\\
+$S_2$&$-115$&$-118$&$-121$&$-124$&$-127$&$-130$&$-133$&$-136$\\
+$S_4$&475&478&481&484&487&490&493&496\\
+$S_6$&$-385$&$-386$&$-387$&$-388$&$-389$&$-390$&$-391$&$-392$\\
+Energy lower bound&1024&1018&1014&1012&1012&1014&1018&1024\\
+\bottomrule
+\end{tabular*}\end{center}
+Thus all pairs give one, and $D=\tbinom{20}3-t\ge1140-732=\mathbf{408}$.
+
+\newpage
+\heading{2\quad Limit the quartets}
+The table leaves at most $1024-1012=12$ units of squared Walsh coefficients beyond the lower bound. We use this small margin twice.
+
+\topic{The odd coefficients vanish}
+The odd level sums in the table are zero, but individual entries could cancel. To rule this out, take the part of $F$ that changes sign under complementation,
+\[
+ F_{\rm odd}(x)=\frac{F(x)-F(1-x)}2=32\bigl(f(x)-f(1-x)\bigr).
+\]
+It consists of the odd Walsh levels and has degree at most five. Its mean square is at most 12, since the even levels alone account for at least 1012.
+
+A nonzero multilinear polynomial of degree $d$ is nonzero on at least a $2^{-d}$ fraction of the cube. Choose a monomial of degree $d$ with nonzero coefficient. Fix the variables outside it arbitrarily. Its coefficient survives every such restriction, so at least one of the $2^d$ remaining assignments gives a nonzero value.
+
+Every nonzero value of $F_{\rm odd}$ has magnitude 32. If it were nonzero anywhere, its mean square would therefore be at least $32^2/2^5=32$. Hence it vanishes identically.
+
+\topic{How much does a quartet require?}
+For a quartet $Q$, let $\ell(Q)$ count its zero triples. Since all pairs and singletons give one, inclusion and exclusion gives
+\[
+ a(Q)=f(Q)-(4-\ell(Q))+6-4=f(Q)-2+\ell(Q).
+\]
+Now compare the coefficient of $\prod_{i\in Q}x_i$ in $F=64f-32$ and in its Walsh expansion. Each $\chi_T=\prod_{i\in T}(1-2x_i)$ with $T\supseteq Q$ contributes 16 to that coefficient before multiplication by $W(T)$. Only levels four and six can contribute, so
+\[
+ 4a(Q)=W(Q)+\sum_{\substack{R\supset Q\\|R|=6}}W(R).
+\]
+Write $w_+=\max(w,0)$. Subtract $S_0^2-S_2+S_4-S_6\ge1012$ from Parseval's identity and divide by two. The contributions at levels two and six are $w(w+1)/2$, and at level four they are $w(w-1)/2$. These are nonnegative for integer $w$ and bound $w_+$ and $(w-1)_+$ respectively. Thus
+\[
+ \sum_{|Q|=4}(W(Q)-1)_+ + \sum_{|R|=6}W(R)_+\le6.
+\]
+The right side of the formula for $4a(Q)$ is at most one plus the terms in this last sum that apply to $Q$. If $\ell(Q)=4$, then $4a(Q)\ge8$, requiring seven extra units. This is impossible.
+
+If $\ell(Q)=3$, then $4a(Q)\ge4$, requiring at least three extra units. A unit at level four can help only one quartet. A unit at level six can help at most $\tbinom64=15$ quartets. Summing over all $B$ quartets of this kind gives $3B\le15\cdot6$, hence $\boldsymbol{B\le30}$.
+
+\newpage
+\heading{3\quad Check six vertices at a time}
+Regard the 20 bits as vertices and the $D$ zero triples as edges. No four vertices contain all four possible edges. We will prove that any such system satisfies $D-B/5<402$.
+
+\topic{A local count with the right average}
+Sample six distinct vertices uniformly in order. Let $e$ count their edges and $b$ count their quartets with exactly three edges. Each triple and each quartet has the same chance of appearing as any other of its size. Therefore
+\[
+ \Exp[57e]=D,\qquad \Exp[323b]=B,\qquad
+ 57=\frac{\binom{20}3}{\binom63},\quad 323=\frac{\binom{20}4}{\binom64}.
+\]
+Some samples score too high under $57e-323b/5$. We add a correction that can reduce those scores while keeping its average nonnegative.
+
+\topic{Why the correction works}
+Use the first four positions as a root. Encode the presence of edges in positions $123,124,134,234$ by a four-bit integer $g$, starting with the least significant bit. For each other vertex $x$, encode the edges formed with $x$ and the pairs $12,13,14,23,24,34$ in a six-bit integer $i(x)$ in the same way.
+
+Each of the 54 rows in \file{squares.json} is a pair $[r,v]$ with an integer root code and a vector indexed from 0 to 63. Set $z_x=v[i(x)]$ if $r=g$, and $z_x=0$ otherwise. For the fifth and sixth vertices $x,y$ use the correction $z_x^2+15z_xz_y$. Conditional on the root, these two vertices are sampled without replacement from 16 choices. Thus
+\[
+ \Exp[z_x^2+15z_xz_y\mid\text{root}]
+ =\frac1{16}\sum_x z_x^2+\frac{15}{16\cdot15}\sum_{x\ne y}z_xz_y
+ =\frac1{16}\left(\sum_x z_x\right)^2\ge0.
+\]
+For a six-vertex system $H$, sum over all $6!=720$ orders and all rows to define
+\[
+ L(H)=57e-\frac{323b}{5}+
+ \frac{1}{10^{12}}\sum_{\text{orders}}\sum_{\text{rows}}(z_x^2+15z_xz_y).
+\]
+Summing over orders multiplies the conditional average given the six-element set by 720. Hence $\Exp[L(H)]\ge D-B/5$.
+
+\topic{The second finite check}
+There are $2^{20}$ choices of edges on six vertices. Discard those with a complete quartet. The remaining 477,965 labeled systems fall into 964 types. The score is invariant under relabeling because it sums over every order. Python checks one representative per type. The C++ check in \file{audit.cpp} visits every labeled system. Both multiply by $5\cdot10^{12}$ to use integers throughout. They give
+\[
+ \color{blueink}\boldsymbol{402\le D-B/5\le \Exp[L(H)]\le\max_H L(H)
+ =\frac{62739475353}{156250000}<402.}
+\]
+This contradiction proves the theorem. Whether sensitivity 19 is attainable at degree six remains unresolved by this argument.
+
+\smallskip\hrule\smallskip
+{\small Run \texttt{python3 verify.py} for both finite checks and \texttt{python3 audit.py} for the second implementation. The \repo{}{\emph{repository}} includes references and instructions.\par
+This work was developed with assistance from OpenAI Codex (GPT-6.3 Astra). Corrections are welcome.\par}
+\end{document}
